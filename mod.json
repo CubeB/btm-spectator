@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "Spectator",
+  "version": "1.0",
+  "description": "When you are out of a match between three or more players, you see the whole battle until it ends: every player's units, and all of the map that anyone still playing has explored.",
+  "readme": "README.md",
+  "requires": {"hooks": 1, "layout": 1, "client_lua": 1},
+  "parts": [
+    {"kind": "module", "name": "spectator.wasm", "digest": "c50e181060dc8000000249ae4122a5ede82fc50cb60d41abe86577df6f4f0b6e", "fuel_budget": 100000, "imports": ["Send", "Self", "Store", "StoreWrite"]},
+    {"kind": "lua", "name": "marks.lua", "digest": "e3538c257ac400cf69c2c571d4db968680153673b39512ea13944540bf1fa090", "synced": false}
+  ],
+  "hooks": [
+    {"hook": "GameFrame", "part": "spectator.wasm", "export": "once_a_second", "filter": {"subjects": [0]}}
+  ],
+  "sends": [133, 136, 139, 198],
+  "store": 8
+}
