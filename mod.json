@@ -12,6 +12,6 @@
   "hooks": [
     {"hook": "GameFrame", "part": "spectator.wasm", "export": "once_a_second", "filter": {"subjects": [0]}}
   ],
-  "sends": [133, 136, 139, 198, "LOS_RADAR_SET_FULL_SENSORS", "LOS_RADAR_SET_SEE_CLOAKED"],
+  "sends": [133, 136, 139, 198, 65539, 65540],
   "store": 73744
 }

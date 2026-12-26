@@ -31,7 +31,7 @@ It is a match mod: the host adds it to the room in btm-lobby, and everyone gets 
 - Factory roulette's rolls are read as version 0.11.0 keeps them. If a later version keeps them in another way, they may be missing here
   until this mod follows.
 
-It needs btm 0.5.0 or later. Older versions refuse it, as they lack the changes `LOS_RADAR_SET_FULL_SENSORS` and `LOS_RADAR_SET_SEE_CLOAKED`.
+It needs btm 0.4.0 or later. Units under water and cloaked units are drawn from btm 0.5.0 on; before that they have a ring like the units on unexplored ground.
 
 ## How it works
 
