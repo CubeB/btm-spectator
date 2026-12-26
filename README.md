@@ -31,8 +31,7 @@ It is a match mod: the host adds it to the room in btm-lobby, and everyone gets 
 - Factory roulette's rolls are read as version 0.11.0 keeps them. If a later version keeps them in another way, they may be missing here
   until this mod follows.
 
-It needs a btm later than 0.4.1: that version and older ones refuse it, as they lack the changes `LOS_RADAR_SET_FULL_SENSORS` and
-`LOS_RADAR_SET_SEE_CLOAKED`.
+It needs btm 0.5.0 or later. Older versions refuse it, as they lack the changes `LOS_RADAR_SET_FULL_SENSORS` and `LOS_RADAR_SET_SEE_CLOAKED`.
 
 ## How it works
 
