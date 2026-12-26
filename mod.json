@@ -1,17 +1,17 @@
 {
   "format": 1,
   "name": "Spectator",
-  "version": "1.0",
-  "description": "When you are out of a match between three or more players, you see the whole battle until it ends: every player's units, and all of the map that anyone still playing has explored.",
+  "version": "1.1",
+  "description": "When you are out of a match between three or more players, you see the whole battle until it ends: every player's units, and all of the map that anyone still playing has explored. Point at a unit for its health, kills, rank and, with Factory roulette, what was rolled for it.",
   "readme": "README.md",
   "requires": {"hooks": 1, "layout": 1, "client_lua": 1},
   "parts": [
-    {"kind": "module", "name": "spectator.wasm", "digest": "c50e181060dc8000000249ae4122a5ede82fc50cb60d41abe86577df6f4f0b6e", "fuel_budget": 100000, "imports": ["Send", "Self", "Store", "StoreWrite"]},
-    {"kind": "lua", "name": "marks.lua", "digest": "e3538c257ac400cf69c2c571d4db968680153673b39512ea13944540bf1fa090", "synced": false}
+    {"kind": "module", "name": "spectator.wasm", "digest": "819f6ac303ef9737dc03def1c62a831f461ef0c1f096d49328b2b73a8a4e3ea1", "fuel_budget": 100000, "imports": ["FindMod", "Send", "Self", "Store", "StoreSize", "StoreWrite"]},
+    {"kind": "lua", "name": "marks.lua", "digest": "54776e3d5d02e5d8bc232de967ea85b319792342bf85092c94345bbd8f81f3dd", "synced": false}
   ],
   "hooks": [
     {"hook": "GameFrame", "part": "spectator.wasm", "export": "once_a_second", "filter": {"subjects": [0]}}
   ],
   "sends": [133, 136, 139, 198],
-  "store": 8
+  "store": 73744
 }

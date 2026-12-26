@@ -7,6 +7,9 @@
 // ("mapped"), and a count for each cell of the sights on it ("explored"). There is no change that sets one player's counts, but
 // LOS_RADAR_RECALCULATE makes them all 1 while line of sight is off, for each player whose type is 1 to 3. So for one step line of
 // sight is off and the others have the type 0, which keeps their counts as they are.
+//
+// btm's view tells a player little of another player's unit: no kills, for a commander no health, and for one under water not even its type. Nor can a client script read what
+// another mod keeps. So while somebody is out, the store also has a row for each unit, which marks.lua shows to the player who is out.
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -15,7 +18,9 @@ typedef unsigned int u32;
 #define HOOKS(name) __attribute__((import_module("hooks"), import_name(name)))
 HOOKS("Send") extern int hooks_send(const void *effect, int size);
 HOOKS("Self") extern int hooks_self(void);
+HOOKS("FindMod") extern int hooks_find_mod(const char *name);
 HOOKS("Store") extern const u8 *hooks_store(int mod);
+HOOKS("StoreSize") extern int hooks_store_size(int mod);
 HOOKS("StoreWrite") extern int hooks_store_write(int offset, const void *src, int size);
 
 // The words btm writes before each call: the addresses of the game's record and of the block that refs count from. The others are
@@ -33,6 +38,8 @@ enum {
   GAME_EYE_COUNT = 82551,
   GAME_EYES = 82555,
   GAME_MAP_FLAGS = 82561,
+  GAME_UNIT_COUNT = 82769, // how many records there are, the first of which is no unit
+  GAME_UNITS = 82775,
   PLAYER_SIZE = 331,
   PLAYER_ACTIVE = 0,
   PLAYER_INFO = 39,
@@ -43,6 +50,22 @@ enum {
   EYE_SIZE = 36, // its first word is the ref of its player
   MAPPING = 1,   // of the map flags: the map is black until it is explored
   SIGHT = 2,     // of the map flags: line of sight is on
+  UNIT_SIZE = 280,
+  UNIT_TYPE = 166,
+  UNIT_KILLS = 184,
+  UNIT_HEALTH = 264,
+  UNIT_FLAGS = 272,
+  ALIVE = 0x10000000,
+};
+
+// Factory roulette (HectorBailey/btm-factory-roulette, 0.11.0) keeps a word for each unit that says what was rolled for it, and another
+// with how many units a builder has built. The size of its store stands for the version: with another one its rolls are not read.
+enum {
+  ROULETTE_STORE = 176128,
+  ROULETTE_ROLLS = 28672,
+  ROULETTE_BUILT = 126976,
+  ROULETTE_UNITS = 6144,
+  ROULETTE_BUILDER = 15, // of the low 4 bits of a roll
 };
 
 enum { RECALCULATE = 133, SHARE_MAP = 136, SET_MODE = 139, SET_TYPE = 198 };
@@ -110,10 +133,57 @@ static int open_sight(u32 who, u32 playing) {
   return 1;
 }
 
+// The store: this, then a row for each unit by its number. marks.lua reads both.
 typedef struct {
-  u32 open;   // the players whose sight is open
-  u32 settle; // 1 while everyone's sight has to be worked out again
+  u32 open;     // the players whose sight is open
+  u32 settle;   // 1 while everyone's sight has to be worked out again
+  u32 out;      // the players who are out
+  u32 roulette; // 1 when the rows have Factory roulette's rolls
 } State;
+
+typedef struct {
+  u32 roll;   // Factory roulette's word for the unit, 0 for none
+  u16 count;  // its kills, or for a rolled builder what it has built
+  u16 health; // signed
+  u16 type;   // btm doesn't tell a player the type of a unit under water
+  u16 unused;
+} Row;
+
+enum { ROWS = 6144, BLOCK = 32 }; // mod.json's "store" is sizeof(State) + ROWS * sizeof(Row)
+
+static void write_rows(const u8 *store, const u8 *roulette) {
+  int n = (int)r16(g_game + GAME_UNIT_COUNT);
+  u32 units = g_blockBase + r32(g_game + GAME_UNITS);
+  if (n > ROWS) n = ROWS;
+  for (int from = 0; from < n; from += BLOCK) {
+    Row rows[BLOCK];
+    const Row *was = (const Row *)(store + sizeof(State)) + from;
+    int changed = 0;
+    for (int i = 0; i < BLOCK; i++) {
+      u32 roll = 0, count = 0, health = 0, type = 0, id = (u32)(from + i), at = units + UNIT_SIZE * id;
+      if (id > 0 && (int)id < n && r16(at + UNIT_TYPE) != 0 && (r32(at + UNIT_FLAGS) & ALIVE)) {
+        type = r16(at + UNIT_TYPE);
+        count = r16(at + UNIT_KILLS);
+        health = r16(at + UNIT_HEALTH);
+        if (roulette && id < ROULETTE_UNITS) {
+          roll = r32((u32)roulette + ROULETTE_ROLLS + 4 * id);
+          if (roll != 0 && (roll & 15) == ROULETTE_BUILDER) {
+            count = r32((u32)roulette + ROULETTE_BUILT + 4 * id);
+            if (count > 65535) count = 65535;
+          }
+        }
+      }
+      rows[i].roll = roll;
+      rows[i].count = (u16)count;
+      rows[i].health = (u16)health;
+      rows[i].type = (u16)type;
+      rows[i].unused = 0;
+      if (was[i].roll != roll || was[i].count != count || was[i].health != health || was[i].type != type) changed = 1;
+    }
+    // a write has btm work out the digest of the whole store again, so what is the same is left
+    if (changed) hooks_store_write((int)sizeof(State) + from * (int)sizeof(Row), rows, sizeof rows);
+  }
+}
 
 __attribute__((visibility("default"))) int once_a_second(int hook, const u32 *args, int count, const u32 *current, u32 *out) {
   (void)hook, (void)args, (void)count, (void)current, (void)out;
@@ -127,7 +197,7 @@ __attribute__((visibility("default"))) int once_a_second(int hook, const u32 *ar
   }
 
   const u8 *store = hooks_store(hooks_self());
-  State was = {r32((u32)store), r32((u32)store + 4)}, is = was;
+  State was = {r32((u32)store), r32((u32)store + 4), r32((u32)store + 8), r32((u32)store + 12)}, is = was;
   u32 flags = r16(g_game + GAME_MAP_FLAGS);
   if (flags & SIGHT) {
     u32 eyes = with_eyes();
@@ -141,7 +211,14 @@ __attribute__((visibility("default"))) int once_a_second(int hook, const u32 *ar
     u32 ready = dead & ~eyes;
     if ((ready & ~is.open) && open_sight(ready, playing)) is.open = ready;
   }
-  if (is.open != was.open || is.settle != was.settle) hooks_store_write(0, &is, sizeof is);
+  is.out = dead;
+  if (dead) {
+    int mod = hooks_find_mod("Factory roulette");
+    const u8 *roulette = mod >= 0 && hooks_store_size(mod) == ROULETTE_STORE ? hooks_store(mod) : 0;
+    is.roulette = roulette != 0;
+    write_rows(store, roulette);
+  }
+  if (is.open != was.open || is.settle != was.settle || is.out != was.out || is.roulette != was.roulette) hooks_store_write(0, &is, sizeof is);
 
   // where the players who still play have been, the first one who is out gets from them, and the others from that one
   if (flags & MAPPING) {
