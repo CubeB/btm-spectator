@@ -1,7 +1,7 @@
 -- What a player who is out sees beside the units: rings on the units that btm doesn't draw, chevrons for ranks, a mark in the colour of what
 -- Factory roulette rolled, and all about the unit under the pointer. Nothing is drawn for a player who still plays.
 --
--- btm tells a player who is out where every unit is, but doesn't draw a cloaked one or one on ground that nobody has explored. Such a unit is
+-- btm tells a player who is out where every unit is, but doesn't draw one on ground that nobody who still plays has explored. Such a unit is
 -- a contact, a dot on the minimap, so it gets a ring in its owner's colour, and the pointer finds it by that.
 
 if not Store then

@@ -7,8 +7,9 @@ A mod for [btm](https://github.com/ozgb/btm). When you are out of a match betwee
 - Point at any unit, of any player, to see its health, its kills and its rank, with what the rank gives it. A commander's health shows too.
 - Units with a rank have chevrons beside them.
 - Units under water are drawn like any other, also beside a sonar jammer.
-- A unit that btm doesn't draw, a cloaked one or one on ground that nobody has explored, has a ring in its owner's colour. Point at the ring
-  to see which unit it is, and all of the above.
+- Cloaked units are drawn half transparent, as their owner sees them.
+- A unit on ground that nobody still playing has explored isn't drawn, but has a ring in its owner's colour. Point at the ring to see which
+  unit it is, and all of the above.
 - The players who are still in see what they always do.
 
 With [Factory roulette](https://github.com/HectorBailey/btm-factory-roulette) in the same match you also see what every player rolled: the
@@ -19,7 +20,7 @@ It is a match mod: the host adds it to the room in btm-lobby, and everyone gets 
 
 ## Good to know
 
-- **In a team game, a player who is out sees the enemy too, and can tell a team mate who is still playing.** Leave the mod out where that matters.
+- **In a team game, a player who is out sees the enemy too, cloaked units included, and can tell a team mate who is still playing.** Leave the mod out where that matters.
 - Other players' metal and energy stay hidden.
 - Ground that nobody still playing has explored stays black.
 - In a match against computer players only, the match ends when you are out, as always, so there is nothing to watch.
@@ -30,7 +31,8 @@ It is a match mod: the host adds it to the room in btm-lobby, and everyone gets 
 - Factory roulette's rolls are read as version 0.11.0 keeps them. If a later version keeps them in another way, they may be missing here
   until this mod follows.
 
-It needs a btm later than 0.4.1: that version and older ones refuse it, as they lack the change `LOS_RADAR_SET_FULL_SENSORS`.
+It needs a btm later than 0.4.1: that version and older ones refuse it, as they lack the changes `LOS_RADAR_SET_FULL_SENSORS` and
+`LOS_RADAR_SET_SEE_CLOAKED`.
 
 ## How it works
 

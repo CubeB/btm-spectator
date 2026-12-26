@@ -9,7 +9,8 @@
 // sight is off and the others have the type 0, which keeps their counts as they are.
 //
 // btm draws a unit under water only for its owner or for a player with sonar there. LOS_RADAR_SET_FULL_SENSORS puts every unit on a
-// player's radar and sonar, and no jammer hides one, so a player gets it on going out and loses it on having units again.
+// player's radar and sonar, and no jammer hides one, and LOS_RADAR_SET_SEE_CLOAKED draws cloaked units as their
+// owner sees them. A player gets both on going out and loses them on having units again.
 //
 // btm's view tells a player little of another player's unit: no kills, for a commander no health, and for one under water not even its type. Nor can a client script read what
 // another mod keeps. So while somebody is out, the store also has a row for each unit, which marks.lua shows to the player who is out.
@@ -71,7 +72,7 @@ enum {
   ROULETTE_BUILDER = 15, // of the low 4 bits of a roll
 };
 
-enum { RECALCULATE = 133, SHARE_MAP = 136, SET_MODE = 139, SET_TYPE = 198, SET_FULL_SENSORS = 65539 };
+enum { RECALCULATE = 133, SHARE_MAP = 136, SET_MODE = 139, SET_TYPE = 198, SET_FULL_SENSORS = 65539, SET_SEE_CLOAKED = 65540 };
 
 typedef struct __attribute__((packed)) { u32 v; } any32;
 typedef struct __attribute__((packed)) { u16 v; } any16;
@@ -98,8 +99,10 @@ static void set_type(int player, u32 type) {
   hooks_send(e, sizeof e);
 }
 
-static void set_full_sensors(int player, u32 on) {
+static void set_sees_all(int player, u32 on) {
   u32 e[4] = {SET_FULL_SENSORS, 0, (u32)player, on};
+  hooks_send(e, sizeof e);
+  e[0] = SET_SEE_CLOAKED;
   hooks_send(e, sizeof e);
 }
 
@@ -221,7 +224,7 @@ __attribute__((visibility("default"))) int once_a_second(int hook, const u32 *ar
   }
   is.out = dead;
   for (int p = 0; p < 10; p++) {
-    if ((is.out ^ was.out) >> p & 1) set_full_sensors(p, is.out >> p & 1);
+    if ((is.out ^ was.out) >> p & 1) set_sees_all(p, is.out >> p & 1);
   }
   if (dead) {
     int mod = hooks_find_mod("Factory roulette");
